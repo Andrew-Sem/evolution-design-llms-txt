@@ -1,0 +1,82 @@
+# Evolution Design (ED) — Small
+
+> Small profile of ED for frontend apps: clear layers, minimal rules, controlled growth.
+
+**Scope**
+- Team ≤ 1–2 FE; size ≤ ~12 man·months.
+- Goal: fast start, scalable structure.
+
+**Layers (purpose, contents, imports)**
+- `app/`
+  - Purpose: composition root — entry point, providers, routing, composing screens.
+  - Contents: `app.tsx`, `providers.tsx`, `router.tsx`, `root-layout.tsx`.
+  - Can import: `features/`, `services/`, `shared/`. Must not be imported.
+- `features/`
+  - Purpose: deliver user value (screens/features).
+  - Contents: `model/` (logic, store/use-cases), `ui/` (components), `lib/` (utils), `index.ts` (public API).
+  - Can import: `services/`, `shared/`; in small, direct feature→feature imports are allowed but should be minimized.
+  - Must not import: `app/`.
+- `services/`
+  - Purpose: reusable domain modules/state for multiple features.
+  - Contents: `model/`, `adapters/`, optional `ui/`, `index.ts`.
+  - Can import: `shared/`. Must not import: `app/`, `features/`.
+- `shared/`
+  - Purpose: stable foundation.
+  - Contents: `domain/` (types, ids), `api/`, `config/`, base `ui/`.
+  - Must not import higher layers; avoid feature-specific logic.
+
+**Import rules**
+- Dependency arrow goes down only:
+  - `app → (features | services | shared)`
+  - `features → (services | shared)`
+  - `services → shared`
+  - `shared → —`
+- Minimize feature→feature imports.
+- Public API via `index.ts`; external imports must use public API (avoid deep-imports).
+- Config/ENV in `shared/config`; provided via `app/`.
+- Routing in `app/`.
+
+**Module evolution**
+1) **Single file**
+   - For prototypes, ≤150 LoC, 1–2 responsibilities.
+   - One file with exports.
+2) **Flat**
+   - When code grows, needs separation.
+   - Files: `model.ts`, `ui.tsx`, `lib.ts`, `index.ts`.
+3) **Grouped**
+   - For subdomains or multiple use-cases.
+   - Subfolders (`login/`, `register/`…), common `index.ts`.
+4) **Compose**
+   - For weak coupling and reuse.
+   - Separate building blocks + `compose/`; stable facades, swappable adapters.
+
+**Code placement**
+- Domain types/IDs — `shared/domain`.
+- Common utils — `shared/lib`.
+- API client — `shared/api`.
+- Cross-feature state — `services/session`.
+- Feature business logic — `features/<name>/model`.
+- Feature components — `features/<name>/ui`.
+- Global providers/router/layout — `app/`.
+
+**Project skeleton**
+src/
+├─ app/{app.tsx,providers.tsx,router.tsx,root-layout.tsx}
+├─ features/
+│  ├─ auth/{model/,ui/,lib/,index.ts}
+│  └─ boards/{model/,ui/,lib/,index.ts}
+├─ services/
+│  ├─ session/{model/,adapters/,ui/,index.ts}
+│  └─ settings/{model/,index.ts}
+└─ shared/
+   ├─ domain/{user.ts,ids.ts}
+   ├─ ui/{…}
+   ├─ api/{client.ts,schemas.ts}
+   └─ config/{env.ts,routes.ts}
+
+**Checklist**
+- Imports follow layer direction only.
+- Each module has an `index.ts`.
+- No deep-imports into internals.
+- Local utils inside module; global ones in `shared`.
+- Module stage (Single/Flat/Grouped/Compose) chosen by size and cohesion.
